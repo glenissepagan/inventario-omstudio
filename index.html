@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avalúo de Inventario — OM Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --green-light: #E1F5EE;
+    --green-border: #9FE1CB;
+    --blue-tg: #2AABEE;
+    --text: #1a1a1a;
+    --text-muted: #6b7280;
+    --text-hint: #9ca3af;
+    --bg: #fafaf8;
+    --bg-card: #ffffff;
+    --bg-surface: #f4f4f1;
+    --border: rgba(0,0,0,0.1);
+    --border-med: rgba(0,0,0,0.18);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); min-height: 100%; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: var(--text);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-mark svg { width: 18px; height: 18px; fill: white; }
+  .logo-text { font-family: 'DM Serif Display', serif; font-size: 17px; letter-spacing: -0.01em; }
+  .logo-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* Home */
+  .home-title { font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1.2; margin-bottom: 0.5rem; letter-spacing: -0.02em; }
+  .home-sub { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.75rem; }
+
+  .how-box {
+    background: var(--green-light);
+    border: 1px solid var(--green-border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.75rem;
+  }
+  .how-title { font-size: 13px; font-weight: 500; color: var(--green-dark); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .how-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .how-item { background: white; border-radius: var(--radius-sm); padding: 10px 12px; }
+  .how-item-label { font-size: 11px; font-weight: 500; color: var(--green-dark); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+  .how-item p { font-size: 12px; color: #0F6E56; line-height: 1.5; }
+
+  .roles-title { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.75rem; }
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; }
+  .role-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    text-align: left;
+  }
+  .role-card:hover { border-color: var(--border-med); transform: translateY(-1px); }
+  .role-card:active { transform: translateY(0); }
+  .role-icon { font-size: 20px; margin-bottom: 8px; }
+  .role-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .role-desc { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
+  .role-card.full-width { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+  .role-card.full-width .role-icon { font-size: 20px; margin-bottom: 0; }
+
+  .panel-link { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; cursor: pointer; border: none; background: none; font-family: 'DM Sans', sans-serif; padding: 0; }
+  .panel-link:hover { color: var(--text); }
+
+  /* Form */
+  .top-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 1.75rem; }
+  .back-btn {
+    width: 34px; height: 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--text-muted);
+    transition: border-color 0.15s;
+  }
+  .back-btn:hover { border-color: var(--border-med); color: var(--text); }
+  .role-pill {
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-size: 12px; font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 99px;
+  }
+
+  .name-label { font-size: 14px; color: var(--text-muted); margin-bottom: 0.75rem; }
+  .text-input {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-med);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text);
+    margin-bottom: 1rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .text-input:focus { border-color: var(--green); }
+
+  .voice-info {
+    background: var(--green-light);
+    border: 1px solid var(--green-border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    font-size: 12px;
+    color: #0F6E56;
+    line-height: 1.5;
+    margin-bottom: 1rem;
+    display: flex; gap: 8px; align-items: flex-start;
+  }
+  .voice-info .vi-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* Progress */
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .progress-track { height: 3px; background: var(--border); border-radius: 99px; }
+  .progress-fill { height: 3px; background: var(--green); border-radius: 99px; transition: width 0.3s ease; }
+
+  .section-tag { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+  .q-text { font-size: 18px; font-weight: 500; color: var(--text); line-height: 1.4; margin-bottom: 1.25rem; letter-spacing: -0.01em; }
+  textarea.answer {
+    width: 100%;
+    min-height: 120px;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-med);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+    transition: border-color 0.15s;
+  }
+  textarea.answer:focus { border-color: var(--green); }
+  .answer-hint { font-size: 11px; color: var(--text-hint); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+
+  .nav-row { display: flex; gap: 10px; margin-top: 1.25rem; }
+  .btn {
+    padding: 10px 22px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border: 1px solid var(--border-med);
+    background: transparent;
+    color: var(--text);
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover { background: var(--bg-surface); }
+  .btn.primary {
+    background: var(--text);
+    color: white;
+    border-color: var(--text);
+  }
+  .btn.primary:hover { background: #333; border-color: #333; }
+  .btn.green { background: var(--green); color: white; border-color: var(--green); }
+  .btn.green:hover { background: var(--green-dark); border-color: var(--green-dark); }
+  .btn.tg { background: var(--blue-tg); color: white; border-color: var(--blue-tg); }
+  .btn.tg:hover { background: #1a8fcc; border-color: #1a8fcc; }
+  .btn.sm { padding: 7px 14px; font-size: 12px; }
+
+  /* Done screen */
+  .done-check { text-align: center; padding: 1.5rem 0 2rem; }
+  .check-circle {
+    width: 56px; height: 56px;
+    background: var(--green-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+    font-size: 26px;
+  }
+  .done-title { font-family: 'DM Serif Display', serif; font-size: 24px; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+  .done-sub { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+
+  .tab-row {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .tab {
+    flex: 1; padding: 9px 8px;
+    font-size: 12px; font-weight: 500;
+    text-align: center; cursor: pointer;
+    background: transparent; border: none;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.12s;
+  }
+  .tab.active { background: var(--bg-surface); color: var(--text); }
+
+  /* Send tab */
+  .steps-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .steps-title { font-size: 13px; font-weight: 500; margin-bottom: 1rem; }
+  .step { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+  .step:last-child { margin-bottom: 0; }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--text); color: white;
+    font-size: 11px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .step-txt { font-size: 13px; color: var(--text); line-height: 1.5; }
+  .step-txt strong { font-weight: 500; }
+  .step-txt .highlight { background: #fef9c3; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .copy-confirm { font-size: 12px; color: var(--green-dark); margin-top: 8px; display: none; align-items: center; gap: 4px; }
+  .copy-confirm.visible { display: flex; }
+
+  /* Summary */
+  .sec-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-hint); margin: 1.5rem 0 0.75rem; }
+  .qa-block {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.9rem 1rem;
+    margin-bottom: 8px;
+  }
+  .qa-q { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; line-height: 1.4; }
+  .qa-a { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  /* Copy box */
+  .copy-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.1rem;
+    font-size: 12px;
+    font-family: monospace;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 260px;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+    line-height: 1.6;
+  }
+
+  /* Panel */
+  .panel-header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .panel-heading { font-family: 'DM Serif Display', serif; font-size: 22px; letter-spacing: -0.02em; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    text-align: center;
+  }
+  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .stat-val { font-size: 28px; font-weight: 500; }
+
+  .entry-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .entry-head {
+    padding: 12px 14px;
+    background: var(--bg-surface);
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+  }
+  .entry-avatar {
+    width: 34px; height: 34px;
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500;
+    flex-shrink: 0;
+  }
+  .entry-name { font-size: 14px; font-weight: 500; }
+  .entry-meta { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .entry-chevron { margin-left: auto; font-size: 14px; color: var(--text-muted); transition: transform 0.2s; }
+  .entry-chevron.open { transform: rotate(180deg); }
+  .entry-body { padding: 1rem 1.1rem; display: none; border-top: 1px solid var(--border); }
+  .entry-body.open { display: block; }
+
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-muted); font-size: 14px; }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.5; }
+
+  @media (max-width: 400px) {
+    .role-grid { grid-template-columns: 1fr; }
+    .how-grid { grid-template-columns: 1fr; }
+    .role-card.full-width { grid-column: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="app-header">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">OM Studio</div>
+      <div class="logo-sub">Avalúo de Inventario</div>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <h1 class="home-title">¿Cuál es tu rol en el salón?</h1>
+    <p class="home-sub">Selecciona tu rol para comenzar. Las preguntas están adaptadas a tu función. Toma entre 10 y 15 minutos.</p>
+
+    <div class="how-box">
+      <div class="how-title">✦ Puedes escribir o responder por voz</div>
+      <div class="how-grid">
+        <div class="how-item">
+          <div class="how-item-label">⌨️ Escribiendo</div>
+          <p>Toca el campo de respuesta y escribe normalmente desde tu celular o computadora.</p>
+        </div>
+        <div class="how-item">
+          <div class="how-item-label">🎤 Por voz (celular)</div>
+          <p>Toca el campo → busca el ícono 🎤 en tu teclado → habla y el texto aparece solo. iPhone y Android.</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="roles-title">Selecciona tu rol</p>
+    <div class="role-grid">
+      <div class="role-card" onclick="startRole('duena')">
+        <div class="role-icon">🏪</div>
+        <div class="role-name">Dueña / Gerente</div>
+        <div class="role-desc">Visión estratégica y financiera</div>
+      </div>
+      <div class="role-card" onclick="startRole('recepcion')">
+        <div class="role-icon">💻</div>
+        <div class="role-name">Recepción / Admin</div>
+        <div class="role-desc">Sistema, servicios y datos</div>
+      </div>
+      <div class="role-card" onclick="startRole('compras')">
+        <div class="role-icon">📦</div>
+        <div class="role-name">Compras e Inventario</div>
+        <div class="role-desc">Logística y almacenamiento</div>
+      </div>
+      <div class="role-card" onclick="startRole('estilista')">
+        <div class="role-icon">✂️</div>
+        <div class="role-name">Estilista</div>
+        <div class="role-desc">Uso diario del producto</div>
+      </div>
+      <div class="role-card full-width" onclick="startRole('asistente')">
+        <div class="role-icon">👥</div>
+        <div>
+          <div class="role-name">Asistente</div>
+          <div class="role-desc">Mezcla y dispensación de producto</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="panel-link" onclick="showPanel()">
+      <span>📊</span> Panel de resultados (Glenisse)
+    </button>
+  </div>
+
+  <!-- FORM -->
+  <div id="screen-form" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goHome()" aria-label="Volver">←</button>
+      <span class="role-pill" id="form-role-pill"></span>
+    </div>
+
+    <div id="name-section">
+      <p class="name-label">Antes de comenzar, escribe tu nombre:</p>
+      <input type="text" class="text-input" id="respondent-name" placeholder="Tu nombre completo..." />
+      <div class="voice-info">
+        <span class="vi-icon">🎤</span>
+        <span><strong>¿Prefieres responder por voz?</strong> En celular: toca cualquier campo de respuesta → busca el ícono 🎤 en tu teclado → habla. El texto se escribe solo. Sirve para todas las preguntas.</span>
+      </div>
+      <button class="btn primary" onclick="confirmName()">Comenzar avalúo →</button>
+    </div>
+
+    <div id="question-section" style="display:none;">
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="q-section-tag"></span>
+          <span id="q-counter-num"></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      </div>
+      <p class="q-text" id="q-text"></p>
+      <textarea class="answer" id="q-answer" placeholder="Escribe aquí o usa el micrófono 🎤 de tu teclado para responder por voz..."></textarea>
+      <p class="answer-hint">🎤 En celular: toca el campo → ícono de micrófono en tu teclado → habla</p>
+      <div class="nav-row">
+        <button class="btn" id="btn-prev" onclick="prevQ()" style="visibility:hidden;">← Anterior</button>
+        <button class="btn primary" id="btn-next" onclick="nextQ()">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div id="screen-done" class="screen">
+    <div class="done-check">
+      <div class="check-circle">✓</div>
+      <h2 class="done-title">¡Avalúo completado!</h2>
+      <p class="done-sub">Gracias. Ahora envía tus respuestas a Glenisse siguiendo los pasos.</p>
+    </div>
+
+    <div class="tab-row">
+      <button class="tab active" onclick="switchTab('enviar', this)">Enviar a Glenisse</button>
+      <button class="tab" onclick="switchTab('resumen', this)">Ver resumen</button>
+      <button class="tab" onclick="switchTab('texto', this)">Copiar texto</button>
+    </div>
+
+    <div id="tab-enviar">
+      <div class="steps-card">
+        <div class="steps-title">Cómo enviar tus respuestas</div>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-txt">Toca <strong>"Copiar respuestas"</strong> abajo. El texto de tu avalúo quedará copiado.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-txt">Abre <strong>Telegram</strong> en tu celular o computadora.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-txt">Busca el contacto <strong>Glenisse</strong> o escribe el número <span class="highlight">787-225-5072</span>.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-txt">Mantén presionado el campo de mensaje → toca <strong>Pegar</strong> → envía. ¡Listo!</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn green" onclick="copyAndConfirm()">📋 Copiar respuestas</button>
+        <a href="https://t.me/+17872255072" target="_blank" style="text-decoration:none;">
+          <button class="btn tg">✈️ Abrir Telegram</button>
+        </a>
+      </div>
+      <div class="copy-confirm" id="copy-confirm">✓ ¡Copiado! Ahora pégalo en Telegram y envíalo a Glenisse.</div>
+    </div>
+
+    <div id="tab-resumen" style="display:none;">
+      <div id="summary-content"></div>
+      <button class="btn sm" style="margin-top:1rem;" onclick="goHome()">Hacer otro avalúo</button>
+    </div>
+
+    <div id="tab-texto" style="display:none;">
+      <div class="copy-box" id="copy-text-box"></div>
+      <div class="btn-row">
+        <button class="btn green" onclick="copyText()">📋 Copiar todo</button>
+        <button class="btn sm" onclick="goHome()">Otro avalúo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div id="screen-panel" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goHome()" aria-label="Volver">←</button>
+      <span style="font-size:15px;font-weight:500;">Panel de resultados</span>
+    </div>
+    <div class="stats-grid" id="panel-stats"></div>
+    <div id="panel-entries"></div>
+  </div>
+
+</div>
+
+<script>
+const ROLES = {
+  duena: {
+    label: 'Dueña / Gerente',
+    sections: [
+      { name: 'Información general', questions: [
+        '¿Cuántas estilistas trabajan actualmente? ¿Y asistentes?',
+        '¿Cuál es la modalidad de las estilistas: empleadas, comisionistas, alquiler de sillas, mixto?',
+        '¿Cuál es el ticket promedio por servicio y cuáles son los servicios más frecuentes?',
+        '¿Cuáles son los ingresos mensuales aproximados solo por servicios (sin contar venta retail)?'
+      ]},
+      { name: 'Estado actual del inventario', questions: [
+        '¿Utiliza algún software o sistema para inventario hoy? ¿Cuál y cómo lo usa?',
+        '¿Cada cuánto se realiza un conteo físico de productos? ¿Quién lo hace?',
+        '¿Quién es la persona responsable del inventario actualmente?',
+        '¿Ha calculado el costo de producto profesional como porcentaje de las ventas por servicios?',
+        '¿Cuál es su mayor preocupación con el inventario hoy? (desperdicio, posible robo, falta de stock, sobre-compra, vencimientos). Priorice.'
+      ]},
+      { name: 'Productos', questions: [
+        '¿Cuántas marcas profesionales maneja actualmente?',
+        'Liste las 5 a 10 categorías o productos más caros o críticos del salón.',
+        '¿Ha tenido productos vencidos en los últimos 6 meses? Estime la pérdida en dinero.',
+        '¿Se han quedado sin producto a media cabeza alguna vez? ¿Con qué frecuencia y cuál fue el impacto?'
+      ]},
+      { name: 'Proveedores y compras', questions: [
+        '¿Cuántos proveedores principales maneja? Nómbrelos.',
+        '¿Cuál es la frecuencia y método de pedido (semanal, mensual, por agotamiento, otro)?',
+        '¿Cuáles son las condiciones de pago, descuentos por volumen y tiempo de entrega típico?',
+        '¿Tiene un punto mínimo de reorden definido por producto?'
+      ]},
+      { name: 'Equipo y cultura', questions: [
+        '¿Cómo describiría la actitud del equipo frente al control de inventario? ¿Lo perciben como apoyo o vigilancia?',
+        '¿Existe algún incentivo o consecuencia ligada al uso eficiente del producto?',
+        '¿Hay reuniones de equipo regulares? ¿Con qué frecuencia y qué se discute?'
+      ]},
+      { name: 'Objetivos del SOP', questions: [
+        '¿Qué problema espera resolver principalmente con este nuevo procedimiento?',
+        '¿Qué tolerancia de varianza considera aceptable a fin de mes? (ej: 3%, 5%, 10%)',
+        '¿En qué plazo le gustaría implementarlo? ¿Hay presupuesto disponible para herramientas?',
+        '¿Cómo se vería el éxito a 90 días? Describa el escenario ideal.'
+      ]}
+    ]
+  },
+  recepcion: {
+    label: 'Recepción / Administración',
+    sections: [
+      { name: 'Sistema de gestión', questions: [
+        '¿Qué software se usa para reservas y facturación?',
+        '¿El sistema permite asociar productos consumidos a cada servicio individual? ¿Se usa esa función?',
+        '¿Qué reportes generan diarios, semanales o mensuales? ¿Quién los revisa?'
+      ]},
+      { name: 'Flujo de servicios', questions: [
+        'Describa paso a paso cómo se registra un servicio desde que una clienta entra al salón hasta que se va.',
+        '¿Se anota en algún lugar el nombre del producto, color o fórmula usados en cada cita?',
+        '¿Las estilistas reportan algo a recepción al terminar un servicio? ¿Qué exactamente?'
+      ]},
+      { name: 'Datos disponibles', questions: [
+        '¿Pueden generar un reporte del último mes con: número de servicios por tipo, por estilista, e ingresos por servicio?',
+        '¿Existe un historial de fórmulas de color por clienta? ¿Cómo se consulta?'
+      ]},
+      { name: 'Pedidos y reposición', questions: [
+        '¿Quién recibe físicamente el producto cuando llega del proveedor?',
+        '¿Cómo se ingresa al sistema o al inventario al recibirlo?',
+        '¿Hay alertas de stock bajo configuradas? ¿Funcionan? ¿Quién las atiende?'
+      ]}
+    ]
+  },
+  compras: {
+    label: 'Compras e Inventario',
+    sections: [
+      { name: 'Proceso de compra', questions: [
+        '¿Cómo decide qué pedir y cuánto? (intuición, mínimos definidos, histórico de ventas, otro)',
+        '¿Tiene una lista maestra de productos con SKU, marca, presentación y costo unitario? ¿En qué formato?',
+        '¿Cuál es la frecuencia de pedidos por proveedor?',
+        '¿Cuál es el tiempo de entrega típico de cada proveedor? ¿Errores comunes y con qué frecuencia ocurren?'
+      ]},
+      { name: 'Almacenamiento', questions: [
+        '¿Dónde se guarda el producto al llegar? (bodega central, gabinetes por estación, otra)',
+        '¿Hay control de acceso al almacén? ¿Quién tiene llave o acceso?',
+        '¿Se rota el inventario por fecha de vencimiento (FIFO: primero en entrar, primero en salir)?',
+        '¿Los productos sensibles o caros están separados de los de uso libre?'
+      ]},
+      { name: 'Conteos físicos', questions: [
+        '¿Cuándo fue el último conteo físico completo? ¿Qué encontró?',
+        '¿Qué método utiliza para contar? (papel, hoja Excel, software, conteo a ojo)',
+        '¿Cuánto tiempo le toma realizar el conteo completo?',
+        '¿Detecta diferencias frecuentes entre el stock teórico y el real? Estime el porcentaje promedio.'
+      ]},
+      { name: 'Mermas y devoluciones', questions: [
+        '¿Cómo registra producto que se daña, derrama, vence o se descarta?',
+        '¿Acepta devoluciones del proveedor por producto defectuoso? ¿Cuál es ese proceso?',
+        '¿Lleva un historial de mermas? ¿Quién lo revisa?'
+      ]}
+    ]
+  },
+  estilista: {
+    label: 'Estilista',
+    sections: [
+      { name: 'Sobre tu trabajo', questions: [
+        '¿Cuántos años de experiencia tienes y cuánto tiempo llevas en este salón?',
+        '¿Cuáles son los 3 servicios que realizas con más frecuencia?',
+        '¿Cuántos servicios atiendes en un día típico?',
+        '¿Cuál es el tipo de cliente predominante? (cabello corto, medio, largo, abundante, fino)'
+      ]},
+      { name: 'Uso de producto', questions: [
+        '¿Cómo decides cuánto producto usar para un servicio? (experiencia, fórmula fija, peso, ojo, otro)',
+        '¿Pesas o mides los productos antes de aplicarlos? ¿Por qué sí o por qué no?',
+        'Lista los productos que más usas en un día típico.',
+        '¿Hay productos que sientes que se desperdician con frecuencia? ¿Cuáles y por qué crees que ocurre?'
+      ]},
+      { name: 'Proceso actual', questions: [
+        '¿De dónde tomas el producto para tus servicios? (estación personal, almacén central, gabinete compartido)',
+        '¿Avisas a alguien cuando tomas o terminas un producto? ¿A quién y cómo?',
+        '¿Has tenido que detener o postergar un servicio porque se acabó un producto? ¿Cómo se resolvió?',
+        '¿Cuánto tiempo dedicas hoy aproximadamente a registrar o reportar el uso de producto en cada servicio?'
+      ]},
+      { name: 'Percepción del control', questions: [
+        '¿Sientes que la dueña confía en cómo manejas el producto? ¿Por qué?',
+        '¿Estarías dispuesta a registrar el producto que usas si tomara menos de 30 segundos? ¿Qué condiciones harían esto fácil?',
+        '¿Qué herramienta preferirías usar? (papel, app en celular, tablet compartida, otra)',
+        '¿Qué te incomoda o frustra de los procesos actuales relacionados con el producto?'
+      ]},
+      { name: 'Sugerencias', questions: [
+        '¿Qué cambiarías para mejorar el manejo de producto en el salón?',
+        '¿Has visto buenas prácticas en otros salones donde hayas trabajado? Descríbelas.'
+      ]}
+    ]
+  },
+  asistente: {
+    label: 'Asistente',
+    sections: [
+      { name: 'Tu rol', questions: [
+        '¿Cuál es tu nombre y cuánto tiempo llevas en el salón?',
+        '¿Para cuántas estilistas asistes en un día típico?',
+        '¿Mezclas color tú misma o solo entregas producto ya solicitado?'
+      ]},
+      { name: 'Proceso', questions: [
+        '¿Cómo te indican qué producto preparar? (verbal, fórmula escrita, app, otro)',
+        '¿Pesas o mides el producto al mezclar? ¿Con qué herramienta?',
+        '¿Qué haces con el producto sobrante después de una mezcla?',
+        '¿Anotas en algún lugar lo que entregas a cada estilista? ¿Dónde?'
+      ]},
+      { name: 'Pain points', questions: [
+        '¿Qué confusiones o errores ocurren con más frecuencia en la mezcla o entrega?',
+        '¿Sientes presión por velocidad que afecte la precisión? Describe cuándo.',
+        '¿Qué herramienta o cambio te facilitaría el trabajo?'
+      ]}
+    ]
+  }
+};
+
+let currentRole = null, allQ = [], currentQ = 0, answers = [], respondentName = '', copyContent = '';
+
+function flatQ(role) {
+  const q = [];
+  for (const s of ROLES[role].sections) for (const question of s.questions) q.push({ section: s.name, question });
+  return q;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function startRole(role) {
+  currentRole = role; allQ = flatQ(role);
+  answers = new Array(allQ.length).fill(''); currentQ = 0;
+  document.getElementById('form-role-pill').textContent = ROLES[role].label;
+  document.getElementById('respondent-name').value = '';
+  document.getElementById('name-section').style.display = 'block';
+  document.getElementById('question-section').style.display = 'none';
+  showScreen('form');
+}
+
+function confirmName() {
+  const n = document.getElementById('respondent-name').value.trim();
+  if (!n) { alert('Por favor escribe tu nombre para continuar.'); return; }
+  respondentName = n;
+  document.getElementById('name-section').style.display = 'none';
+  document.getElementById('question-section').style.display = 'block';
+  renderQ();
+}
+
+function renderQ() {
+  const total = allQ.length;
+  const pct = Math.round((currentQ / total) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('q-section-tag').textContent = allQ[currentQ].section;
+  document.getElementById('q-counter-num').textContent = (currentQ + 1) + ' / ' + total;
+  document.getElementById('q-text').textContent = allQ[currentQ].question;
+  document.getElementById('q-answer').value = answers[currentQ] || '';
+  document.getElementById('btn-prev').style.visibility = currentQ === 0 ? 'hidden' : 'visible';
+  document.getElementById('btn-next').textContent = currentQ === total - 1 ? 'Finalizar ✓' : 'Siguiente →';
+  document.getElementById('q-answer').focus();
+}
+
+function saveAns() { answers[currentQ] = document.getElementById('q-answer').value.trim(); }
+
+function nextQ() {
+  saveAns();
+  if (currentQ < allQ.length - 1) { currentQ++; renderQ(); }
+  else { buildAll(); showScreen('done'); switchTab('enviar', document.querySelector('.tab')); }
+}
+
+function prevQ() { saveAns(); if (currentQ > 0) { currentQ--; renderQ(); } }
+
+function buildCopyText() {
+  const role = ROLES[currentRole];
+  let t = '=== AVALÚO DE INVENTARIO — OM STUDIO ===\n';
+  t += 'Rol: ' + role.label + '\nNombre: ' + respondentName + '\nFecha: ' + new Date().toLocaleDateString('es-PR', { year:'numeric', month:'long', day:'numeric' }) + '\n\n';
+  let i = 0;
+  for (const s of role.sections) {
+    t += '--- ' + s.name.toUpperCase() + ' ---\n';
+    for (const q of s.questions) { t += 'P: ' + q + '\nR: ' + (answers[i] || '(sin respuesta)') + '\n\n'; i++; }
+  }
+  return t;
+}
+
+function buildAll() {
+  const role = ROLES[currentRole];
+  let html = ''; let idx = 0;
+  for (const s of role.sections) {
+    html += '<div class="sec-label">' + s.name + '</div>';
+    for (const q of s.questions) {
+      html += '<div class="qa-block"><div class="qa-q">' + q + '</div><div class="qa-a">' + (answers[idx] || '<em style="color:var(--text-hint)">Sin respuesta</em>') + '</div></div>';
+      idx++;
+    }
+  }
+  document.getElementById('summary-content').innerHTML = html;
+  copyContent = buildCopyText();
+  document.getElementById('copy-text-box').textContent = copyContent;
+
+  try {
+    const stored = JSON.parse(localStorage.getItem('om_avaluos') || '[]');
+    stored.push({ id: Date.now(), rol: currentRole, rolLabel: role.label, nombre: respondentName, fecha: new Date().toLocaleDateString('es-PR',{year:'numeric',month:'long',day:'numeric'}), preguntas: allQ, respuestas: [...answers] });
+    localStorage.setItem('om_avaluos', JSON.stringify(stored));
+  } catch(e) {}
+}
+
+function copyAndConfirm() {
+  navigator.clipboard.writeText(copyContent).catch(() => {});
+  document.getElementById('copy-confirm').classList.add('visible');
+}
+
+function copyText() {
+  navigator.clipboard.writeText(copyContent).then(() => {
+    const b = event.target.closest('button');
+    const o = b.innerHTML; b.innerHTML = '✓ Copiado';
+    setTimeout(() => { b.innerHTML = o; }, 2000);
+  });
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else { const tabs = document.querySelectorAll('.tab'); const idx = ['enviar','resumen','texto'].indexOf(tab); if (tabs[idx]) tabs[idx].classList.add('active'); }
+  document.getElementById('tab-enviar').style.display = tab === 'enviar' ? 'block' : 'none';
+  document.getElementById('tab-resumen').style.display = tab === 'resumen' ? 'block' : 'none';
+  document.getElementById('tab-texto').style.display = tab === 'texto' ? 'block' : 'none';
+}
+
+function goHome() { showScreen('home'); }
+
+function showPanel() {
+  let entries = [];
+  try { entries = JSON.parse(localStorage.getItem('om_avaluos') || '[]'); } catch(e) {}
+  const roleCount = {};
+  for (const e of entries) roleCount[e.rolLabel] = (roleCount[e.rolLabel] || 0) + 1;
+  document.getElementById('panel-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Completados</div><div class="stat-val">${entries.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Roles cubiertos</div><div class="stat-val">${Object.keys(roleCount).length} / 5</div></div>`;
+  const c = document.getElementById('panel-entries');
+  if (!entries.length) {
+    c.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div>Aún no hay avalúos completados.</div>';
+  } else {
+    window._entries = entries;
+    c.innerHTML = entries.map((e, i) => {
+      const initials = (e.nombre || '?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+      return `<div class="entry-card">
+        <div class="entry-head" onclick="toggleEntry(${i})">
+          <div class="entry-avatar">${initials}</div>
+          <div style="flex:1"><div class="entry-name">${e.nombre || 'Sin nombre'}</div><div class="entry-meta">${e.rolLabel} · ${e.fecha || ''}</div></div>
+          <span class="entry-chevron" id="chev-${i}">▾</span>
+        </div>
+        <div class="entry-body" id="ebody-${i}">
+          ${e.preguntas.map((pq,j) => `<div class="qa-q" style="margin-top:10px">${pq.question}</div><div class="qa-a">${e.respuestas[j]||'<em style="color:var(--text-hint)">Sin respuesta</em>'}</div>`).join('')}
+          <button class="btn sm" style="margin-top:1rem;" onclick="copySingle(${i})">📋 Copiar este avalúo</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  showScreen('panel');
+}
+
+function toggleEntry(i) {
+  const b = document.getElementById('ebody-' + i);
+  const c = document.getElementById('chev-' + i);
+  b.classList.toggle('open');
+  c.classList.toggle('open');
+}
+
+function copySingle(i) {
+  const e = window._entries[i];
+  let t = '=== AVALÚO DE INVENTARIO — OM STUDIO ===\nRol: ' + e.rolLabel + '\nNombre: ' + (e.nombre||'') + '\nFecha: ' + (e.fecha||'') + '\n\n';
+  e.preguntas.forEach((pq,j) => { t += 'P: ' + pq.question + '\nR: ' + (e.respuestas[j]||'(sin respuesta)') + '\n\n'; });
+  navigator.clipboard.writeText(t);
+}
+</script>
+</body>
+</html>
